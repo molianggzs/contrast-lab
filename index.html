@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ContrastLab · 无障碍配色对比度检查器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1115'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%235aa9ff' stroke-width='2.5'/%3E%3Csolid/%3E%3Cpath d='M16 7v18' stroke='%23e7ebf3' stroke-width='2.5'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --line: #262b36;
+    --text: #e7ebf3;
+    --muted: #9aa4b8;
+    --acc: #5aa9ff;
+    --ok: #3fbf7f;
+    --warn: #e2b341;
+    --bad: #e2564f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  header {
+    padding: 28px 32px 18px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 26px 20px 60px; display: grid; gap: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label { font-size: 13px; color: var(--muted); }
+  input[type="text"] {
+    width: 132px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line);
+    background: #0d1014; color: var(--text); font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 14px; letter-spacing: .5px;
+  }
+  input[type="color"] {
+    width: 56px; height: 42px; padding: 0; border: 1px solid var(--line);
+    border-radius: 9px; background: none; cursor: pointer;
+  }
+  .score { margin-left: auto; text-align: right; }
+  .score .num { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .score .cap { font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .badge {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .badge.pass { color: #0b1a12; background: var(--ok); border-color: transparent; font-weight: 600; }
+  .badge.fail { color: #2a0d0b; background: var(--bad); border-color: transparent; font-weight: 600; }
+  .preview { border-radius: 12px; padding: 22px; display: grid; gap: 10px; }
+  .preview h2 { margin: 0; font-size: 22px; }
+  .preview p { margin: 0; font-size: 14px; opacity: .92; }
+  .preview .btn {
+    display: inline-block; padding: 9px 16px; border-radius: 8px; font-size: 13px;
+    border: 1.5px solid currentColor; width: max-content; margin-top: 4px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: -3px; margin-right: 7px; border: 1px solid var(--line); }
+  .fixes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .fix {
+    display: flex; align-items: center; gap: 9px; padding: 9px 13px; border-radius: 9px;
+    border: 1px solid var(--line); background: #0d1014; cursor: pointer; font-size: 13px;
+    color: var(--text);
+  }
+  .fix:hover { border-color: var(--acc); }
+  .fix code { font-family: "JetBrains Mono", Consolas, monospace; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+  @media (max-width: 720px) {
+    .score { margin-left: 0; text-align: left; }
+    .score .num { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>ContrastLab</h1>
+  <span class="sub">无障碍配色对比度检查器 · WCAG 2.1 · 纯前端离线可用</span>
+</header>
+
+<main>
+  <section class="card">
+    <div class="row">
+      <div class="field">
+        <label for="fg">文字颜色</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="color" id="fgPick" value="#e7ebf3" />
+          <input type="text" id="fgHex" value="#e7ebf3" spellcheck="false" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="bg">背景颜色</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="color" id="bgPick" value="#0f1115" />
+          <input type="text" id="bgHex" value="#0f1115" spellcheck="false" />
+        </div>
+      </div>
+      <div class="score">
+        <div class="num" id="ratio">–</div>
+        <div class="cap">对比度比值（4.5:1 起为正文合格）</div>
+      </div>
+    </div>
+
+    <div class="badges" id="badges"></div>
+    <div class="fixes" id="presets" style="margin-top:14px"></div>
+
+    <div class="preview" id="preview" style="margin-top:18px">
+      <h2 id="pvTitle">示例标题 · 18px 粗体</h2>
+      <p id="pvBody">示例正文：这段文字用于直观判断可读性。正文要求至少 4.5:1，大号文字与图形要求至少 3:1。</p>
+      <span class="btn" id="pvBtn">示例按钮</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <table>
+      <thead>
+        <tr><th>等级</th><th>适用</th><th>最低要求</th><th>当前</th></tr>
+      </thead>
+      <tbody id="levels"></tbody>
+    </table>
+    <p class="hint">AA 为常见合规基线；AAA 为增强级。图形与交互组件（图标、边框、输入框轮廓）适用 3:1 要求。</p>
+  </section>
+
+  <section class="card">
+    <h3 style="margin:0 0 12px;font-size:15px">一键修正为 AA 合格（保持色相，微调明度）</h3>
+    <div class="fixes" id="fixes"></div>
+    <p class="hint">点击任一项会把该颜色应用为文字色；如文字已足够深，也会给出调整背景的方案。</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var fgPick = document.getElementById("fgPick");
+  var fgHex = document.getElementById("fgHex");
+  var bgPick = document.getElementById("bgPick");
+  var bgHex = document.getElementById("bgHex");
+  var ratioEl = document.getElementById("ratio");
+  var badgesEl = document.getElementById("badges");
+  var levelsEl = document.getElementById("levels");
+  var fixesEl = document.getElementById("fixes");
+  var preview = document.getElementById("preview");
+
+  function norm(hex) {
+    if (!hex) return null;
+    var h = String(hex).trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{3}$/.test(h)) {
+      h = h.split("").map(function (c) { return c + c; }).join("");
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+    return "#" + h.toLowerCase();
+  }
+
+  function rgb(hex) {
+    var h = hex.slice(1);
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+
+  function lum(hex) {
+    var c = rgb(hex).map(function (v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+
+  function ratio(a, b) {
+    var la = lum(a), lb = lum(b);
+    var hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  function toHex(arr) {
+    return "#" + arr.map(function (v) {
+      var s = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+      return s.length === 1 ? "0" + s : s;
+    }).join("");
+  }
+
+  function shift(hex, delta) {
+    var c = rgb(hex);
+    return toHex([c[0] + delta, c[1] + delta, c[2] + delta]);
+  }
+
+  /** 朝目标方向逐步微调明度，直到达到 need */
+  function fix(hex, other, need, darker) {
+    var cur = hex;
+    for (var i = 0; i < 60; i++) {
+      if (ratio(cur, other) >= need) return cur;
+      cur = shift(cur, darker ? -6 : 6);
+    }
+    return cur;
+  }
+
+  function badge(text, pass) {
+    var b = document.createElement("span");
+    b.className = "badge " + (pass ? "pass" : "fail");
+    b.textContent = text + (pass ? " 通过" : " 未达标");
+    return b;
+  }
+
+  function render() {
+    var fg = norm(fgHex.value) || "#e7ebf3";
+    var bg = norm(bgHex.value) || "#0f1115";
+    var r = ratio(fg, bg);
+    ratioEl.textContent = r.toFixed(2) + ":1";
+    ratioEl.style.color = r >= 4.5 ? "var(--ok)" : r >= 3 ? "var(--warn)" : "var(--bad)";
+
+    preview.style.color = fg;
+    preview.style.background = bg;
+
+    badgesEl.innerHTML = "";
+    badgesEl.appendChild(badge("正文 AA 4.5:1", r >= 4.5));
+    badgesEl.appendChild(badge("正文 AAA 7:1", r >= 7));
+    badgesEl.appendChild(badge("大字 AA 3:1", r >= 3));
+    badgesEl.appendChild(badge("大字 AAA 4.5:1", r >= 4.5));
+
+    var rows = [
+      ["AA", "正文 / 小字", "4.5:1", r >= 4.5],
+      ["AAA", "正文 / 小字", "7:1", r >= 7],
+      ["AA", "大字 / 图形", "3:1", r >= 3],
+      ["AAA", "大字", "4.5:1", r >= 4.5]
+    ];
+    levelsEl.innerHTML = "";
+    rows.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + row[0] + "</td><td>" + row[1] + "</td><td>" + row[2] + "</td>" +
+        "<td style='color:" + (row[3] ? "var(--ok)" : "var(--bad)") + "'>" +
+        (row[3] ? "通过" : "未通过") + "</td>";
+      levelsEl.appendChild(tr);
+    });
+
+    fixesEl.innerHTML = "";
+    if (r >= 4.5) {
+      fixesEl.innerHTML = "<span class='hint' style='margin:0'>当前组合已满足 AA 正文标准，无需调整。</span>";
+      return;
+    }
+    var darker = lum(bg) > lum(fg) ? true : false;
+    var fgFix = fix(fg, bg, 4.5, darker);
+    var bgFix = fix(bg, fg, 4.5, !darker);
+    [
+      ["文字改为 " + fgFix, fgFix, function () { setFg(fgFix); }],
+      ["背景改为 " + bgFix, bgFix, function () { setBg(bgFix); }]
+    ].forEach(function (item) {
+      var el = document.createElement("button");
+      el.type = "button";
+      el.className = "fix";
+      el.innerHTML = "<span class='swatch' style='background:" + item[1] + "'></span>" +
+                     item[0] + " <code>" + item[1] + "</code>";
+      el.addEventListener("click", item[2]);
+      fixesEl.appendChild(el);
+    });
+  }
+
+  function setFg(hex) { fgHex.value = hex; fgPick.value = hex; render(); }
+  function setBg(hex) { bgHex.value = hex; bgPick.value = hex; render(); }
+
+  fgPick.addEventListener("input", function () { setFg(fgPick.value); });
+  bgPick.addEventListener("input", function () { setBg(bgPick.value); });
+  fgHex.addEventListener("input", function () { render(); });
+  bgHex.addEventListener("input", function () { render(); });
+
+  var params = new URLSearchParams(location.search);
+  if (params.get("fg")) fgHex.value = params.get("fg");
+  if (params.get("bg")) bgHex.value = params.get("bg");
+  if (params.get("fg")) fgPick.value = norm(fgHex.value) || fgPick.value;
+  if (params.get("bg")) bgPick.value = norm(bgHex.value) || bgPick.value;
+
+  var PRESETS = [
+    ["低对比度示例", "#8a94a6", "#a9b3c4"],
+    ["灰色正文", "#777777", "#ffffff"],
+    ["深色界面", "#e7ebf3", "#0f1115"],
+    ["浅色界面", "#1f2430", "#f6f7fb"]
+  ];
+  var presetsEl = document.getElementById("presets");
+  PRESETS.forEach(function (p) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "fix";
+    b.innerHTML = "<span class='swatch' style='background:" + p[2] + ";box-shadow:inset 0 0 0 8px " + p[1] + "'></span>" + p[0];
+    b.addEventListener("click", function () { setBg(p[2]); setFg(p[1]); });
+    presetsEl.appendChild(b);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
